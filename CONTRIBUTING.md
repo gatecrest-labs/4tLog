@@ -29,6 +29,10 @@ uv run ruff check .
 uv run pytest -q
 ```
 
+CI runs the same checks, plus the shared security checks (CodeQL, a gitleaks secret scan and
+dependency review) from `.github/workflows/security-checks.yml`. Those warn instead of failing
+for now; read their summary on your pull request.
+
 ## Scope Guidelines
 
 - Keep changes focused on one problem or feature.
