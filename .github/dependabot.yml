@@ -25,3 +25,8 @@ updates:
     schedule:
       interval: weekly
     target-branch: development
+    ignore:
+      # Stay on the current Python release line; a jump (for example 3.12 to 3.15)
+      # needs the image built and tested by hand first.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]

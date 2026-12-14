@@ -11,6 +11,8 @@
   warn instead of failing for now.
 - **Dependabot.** `.github/dependabot.yml` opens weekly update pull requests against
   `development` for Python packages (uv), GitHub Actions and the Docker base image.
+  Python version jumps for the Docker image (for example 3.12 to 3.15) are skipped, because CI
+  tests on Python 3.11 and never builds the image; move the image by hand after testing it.
 
 ## 2026-11-23 (later)
 
