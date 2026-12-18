@@ -254,31 +254,62 @@ def snmp_reading(host: str) -> tuple[float, float] | None:
 
 # ── Log search filter evaluation ─────────────────────────────────────────────
 
-_TOKEN = re.compile(
-    r"""\s*(?:(?P<lp>\()|(?P<rp>\))|(?P<kw>and|or)(?=[\s()]|$)|"""
-    r"""(?P<cmp>[A-Za-z0-9_-]+)\s*(?P<op>==|!=|>=|<=)\s*(?P<val>"[^"]*"|[^\s()]+))""",
-    re.IGNORECASE,
-)
+_IDENT_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")
+_OPERATORS = ("==", "!=", ">=", "<=")
 
 
 def _tokenize(expr: str) -> list[tuple]:
-    tokens, pos = [], 0
+    """Split a filter into tokens: ``(``, ``)``, ``and``/``or`` and comparisons.
+
+    A hand-written scanner rather than a regular expression: every character is
+    looked at a bounded number of times, so a long run of one character (say
+    ``-``) can't make it backtrack.
+    """
+    tokens: list[tuple] = []
     expr = expr.strip()
-    while pos < len(expr):
-        m = _TOKEN.match(expr, pos)
-        if not m or m.end() == pos:
-            raise ValueError(f"cannot parse filter near {expr[pos : pos + 20]!r}")
-        pos = m.end()
-        if m.group("lp"):
-            tokens.append(("(",))
-        elif m.group("rp"):
-            tokens.append((")",))
-        elif m.group("kw"):
-            tokens.append((m.group("kw").lower(),))
-        else:
-            tokens.append(("cmp", m.group("cmp"), m.group("op"), m.group("val").strip('"')))
-        while pos < len(expr) and expr[pos].isspace():
-            pos += 1
+    n = len(expr)
+    i = 0
+
+    def fail(at: int):
+        raise ValueError(f"cannot parse filter near {expr[at : at + 20]!r}")
+
+    def skip_space(at: int) -> int:
+        while at < n and expr[at].isspace():
+            at += 1
+        return at
+
+    def bare_value_end(at: int) -> int:
+        while at < n and not expr[at].isspace() and expr[at] not in "()":
+            at += 1
+        return at
+
+    while i < n:
+        ch = expr[i]
+        if ch == "(" or ch == ")":
+            tokens.append((ch,))
+            i = skip_space(i + 1)
+            continue
+        j = i
+        while j < n and expr[j] in _IDENT_CHARS:
+            j += 1
+        if j == i:
+            fail(i)
+        word = expr[i:j]
+        if word.lower() in ("and", "or") and (j == n or expr[j].isspace() or expr[j] in "()"):
+            tokens.append((word.lower(),))
+            i = skip_space(j)
+            continue
+        k = skip_space(j)
+        op = expr[k : k + 2]
+        if op not in _OPERATORS:
+            fail(i)
+        k = skip_space(k + 2)
+        close = expr.find('"', k + 1) if k < n and expr[k] == '"' else -1
+        end = close + 1 if close != -1 else bare_value_end(k)
+        if end == k:
+            fail(i)
+        tokens.append(("cmp", word, op, expr[k:end].strip('"')))
+        i = skip_space(end)
     return tokens
 
 

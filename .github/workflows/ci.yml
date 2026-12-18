@@ -7,6 +7,10 @@ on:
       - development
   pull_request:
 
+# Read-only token: these jobs only check out code and run checks.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest

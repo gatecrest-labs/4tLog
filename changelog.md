@@ -1,5 +1,29 @@
 # Changelog
 
+## 2026-12-18
+
+### Security
+
+Fixes for the CodeQL code-scanning alerts (24 of 26; the two left are explained in the pull
+request).
+
+- **Error responses no longer echo raw exception text.** Log Search, Connection Timeline, the
+  Admin log-level setting and Admin → API Self-Test now go through `app/errors.py`: messages
+  the app writes itself (FortiAnalyzer's code and text, input validation, build limits) are
+  shown as before; connection failures show a short label (timed out, refused, DNS, TLS,
+  unable to connect); anything else shows a fixed sentence pointing to Admin → Logs, where the
+  full exception is logged. Before, an unexpected error in the self-test or a self-test check
+  showed the exception's own text, and any non-network failure in Log Search or the timeline
+  was reported as "Connection failed" without being logged.
+- **Login `next` link can no longer leave the site.** Backslashes and control characters are
+  removed before the check (browsers read `/\evil.example` as `//evil.example` and drop tabs
+  and newlines), and the redirect is rebuilt as a path on this site.
+- **Demo FortiAnalyzer filter parsing runs in linear time.** The regular expression that
+  tokenized log-search filters could backtrack on long runs of one character; it is now a
+  small hand-written scanner with the same results.
+- **CI workflows use a read-only token.** `ci.yml` and `sensitive-string-check.yml` set
+  `permissions: contents: read`.
+
 ## 2026-12-14
 
 ### Security

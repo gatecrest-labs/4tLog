@@ -176,6 +176,24 @@ configured. Without SNMP, a card is green whenever it's reachable (no
 CPU/mem numbers to flag a warning), gray before the first poll, or offline
 if the appliance can't be reached at all.
 
+## Error messages
+
+When a FortiAnalyzer call fails, Log Search, Connection Timeline and Admin → API Self-Test
+show one of three things:
+
+- **FortiAnalyzer's own error**, as the app reports it (for example
+  `No permission for the resource` for code -11, or an invalid-parameter message), so an
+  operator can fix the token's admin profile or the request.
+- **A short connection label**: `Connection timed out`, `Connection refused`,
+  `DNS resolution failed`, `TLS/SSL error` or `Unable to connect`. The full error from the HTTP
+  library is written to the app log (Admin → Logs) at WARN.
+- **Anything unexpected** shows a fixed sentence ending "Details are in the app log
+  (Admin > Logs)."; the exception, with its type, is logged at ERROR.
+
+Raw exception text (library messages, URLs, file paths) is never sent to the browser. Input
+errors you can fix yourself (an invalid IP, ADOM or filter, or too many timelines building)
+are shown as before.
+
 ## Demo mode
 
 Demo mode runs 4tlog with no FortiAnalyzer at all. A built-in synthetic

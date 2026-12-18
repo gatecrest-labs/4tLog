@@ -16,7 +16,8 @@ from app.adom import AdomError, parse_adom, with_adom
 from app.app_logger import app_log
 from app.config import Config
 from app.decorators import check_adom_access, tab_required
-from app.faz_client import FAZClient, FAZError, FAZSearchTimeout, summarize_connection_error
+from app.errors import faz_failure, public_message
+from app.faz_client import FAZClient, FAZError, FAZSearchTimeout
 from app.faz_targets import get_target, list_targets
 from app.groups import get_allowed_adoms
 from app.log_search_filters import FilterValidationError, parse_ip_entries, parse_port_entries
@@ -68,10 +69,8 @@ def api_adoms():
     try:
         with _client_for(target) as client:
             adoms = client.get_adoms()
-    except FAZError as exc:
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": faz_failure("log_search", exc, target=target_label)}), 502
     return jsonify({"default": target.get("adom", "root"), "adoms": adoms})
 
 
@@ -80,7 +79,7 @@ def _target_in_adom(target: dict):
     try:
         return with_adom(target, parse_adom(request.args.get("adom"), target)), None
     except AdomError as exc:
-        return None, (jsonify({"error": str(exc)}), 400)
+        return None, (jsonify({"error": public_message(exc)}), 400)
 
 
 @bp.route("/api/log-search/fields")
@@ -100,10 +99,8 @@ def api_fields():
     try:
         with _client_for(target) as client:
             fields = client.get_log_fields(logtype)
-    except FAZError as exc:
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": faz_failure("log_search", exc, target=target_label)}), 502
     return jsonify(fields)
 
 
@@ -123,10 +120,8 @@ def api_devices():
     try:
         with _client_for(target) as client:
             devices = client.get_devices()
-    except FAZError as exc:
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": faz_failure("log_search", exc, target=target_label)}), 502
     return jsonify(devices)
 
 
@@ -160,7 +155,7 @@ def api_search():
     try:
         target = with_adom(target, parse_adom(data.get("adom"), target))
     except AdomError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
 
     source_raw = data.get("source_ips", "") or ""
     dest_raw = data.get("destination_ips", "") or ""
@@ -188,9 +183,9 @@ def api_search():
             "Search rejected: invalid filter input",
             by=user,
             target=target_label,
-            error=str(exc),
+            error=public_message(exc),
         )
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
 
     # ANY/ALL (or a blank box) means "no filter on this field" — parse_ip_entries
     # already drops those entries, so checking the resulting clause lists (not
@@ -216,9 +211,9 @@ def api_search():
             "Search rejected: invalid filter input",
             by=user,
             target=target_label,
-            error=str(exc),
+            error=public_message(exc),
         )
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
 
     local_start = local_end = None
     try:
@@ -242,36 +237,27 @@ def api_search():
             by=user,
             target=target_label,
             filter_expression=filter_expression,
-            error=str(exc),
+            error=public_message(exc),
             appliance_local=f"{local_start}..{local_end}",
         )
         return jsonify(
             {"error": "Search is taking too long — narrow the time range or add more filters."}
         ), 504
-    except FAZError as exc:
-        app_log(
-            "WARN",
-            "log_search",
-            "Search failed: FortiAnalyzer error",
-            by=user,
-            target=target_label,
-            filter_expression=filter_expression,
-            error=str(exc),
-            appliance_local=f"{local_start}..{local_end}",
-        )
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
+        message = faz_failure("log_search", exc, by=user, target=target_label)
         app_log(
             "WARN",
             "log_search",
-            "Search failed: connection error",
+            "Search failed: FortiAnalyzer error"
+            if isinstance(exc, FAZError)
+            else "Search failed: connection error",
             by=user,
             target=target_label,
             filter_expression=filter_expression,
-            error=summarize_connection_error(exc),
+            error=message,
             appliance_local=f"{local_start}..{local_end}",
         )
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": message}), 502
 
     app_log(
         "INFO",

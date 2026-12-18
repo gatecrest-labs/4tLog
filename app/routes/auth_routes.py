@@ -55,10 +55,27 @@ def _clear_failures(ip: str, username: str) -> None:
         _user_failures.pop(norm, None)
 
 
+def _clean_next(url: str) -> str:
+    """``url`` without backslashes and ASCII control characters.
+
+    Browsers read a backslash as a forward slash and drop tabs and newlines, so
+    ``/\\evil.example`` or ``/<TAB>/evil.example`` would leave the site even
+    though they parse as a local path. Callers check and redirect to this same
+    cleaned value.
+    """
+    return "".join(ch for ch in url if ch != "\\" and ch >= " " and ch != "\x7f")
+
+
 def _safe_redirect(url: str) -> bool:
+    """Return True only for same-site relative paths (checked after cleaning)."""
+    url = _clean_next(url)
     parsed = urlparse(url)
     return (
-        not parsed.scheme and not parsed.netloc and parsed.path.startswith("/") and url != "/login"
+        not parsed.scheme
+        and not parsed.netloc
+        and parsed.path.startswith("/")
+        and not url.startswith("//")
+        and url != "/login"
     )
 
 
@@ -101,9 +118,11 @@ def login():
             session["allowed_tabs"] = allowed
             session["login_at"] = int(time.time())
             app_log("INFO", "auth", "Login successful", username=username, role=session["role"])
-            next_url = request.args.get("next", "").strip()
+            next_url = _clean_next(request.args.get("next", "").strip())
             if next_url and _safe_redirect(next_url):
-                return redirect(next_url)
+                # Rebuilt as one leading "/" plus the rest, so the target can
+                # only ever be a path on this site.
+                return redirect("/" + next_url.lstrip("/"))
             if not allowed:
                 flash(
                     "Your account has no tabs assigned. Contact an administrator.",

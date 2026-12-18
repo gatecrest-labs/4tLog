@@ -112,7 +112,11 @@ def test_unreachable_faz_is_502_json_and_never_leaks_the_token(client):
     ):
         resp = _post(client)
     assert resp.status_code == 502
-    assert "no route" in resp.get_json()["error"]
+    error = resp.get_json()["error"]
+    # The raw exception text stays in the app log, not the response.
+    assert error.startswith("Self-test could not run:")
+    assert "no route" not in error and "RuntimeError" not in error
+    assert "Admin > Logs" in error
     assert "tok1" not in resp.get_data(as_text=True)
 
 
