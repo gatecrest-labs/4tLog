@@ -39,7 +39,8 @@ from app.conn_timeline import (
 from app.conn_timeline_job import STORE, JobLimitError, collect, continue_collect
 from app.conn_timeline_summary import SECTIONS, summarize
 from app.decorators import check_adom_access, tab_required
-from app.faz_client import FAZClient, FAZError, summarize_connection_error
+from app.errors import faz_failure, public_message
+from app.faz_client import FAZClient, FAZError
 from app.faz_targets import get_target, list_targets
 from app.groups import get_allowed_adoms
 
@@ -127,10 +128,8 @@ def api_adoms():
     try:
         with _client_for(target) as client:
             adoms = client.get_adoms()
-    except FAZError as exc:
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": faz_failure(COMPONENT, exc, target=target_label)}), 502
     return jsonify({"default": target.get("adom", "root"), "adoms": adoms})
 
 
@@ -147,14 +146,12 @@ def api_devices():
     try:
         target = with_adom(target, parse_adom(request.args.get("adom"), target))
     except AdomError as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
     try:
         with _client_for(target) as client:
             devices = client.get_devices()
-    except FAZError as exc:
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        return jsonify({"error": summarize_connection_error(exc)}), 502
+        return jsonify({"error": faz_failure(COMPONENT, exc, target=target_label)}), 502
     return jsonify(devices)
 
 
@@ -259,14 +256,11 @@ def _run_build(job, target: dict, spec: dict, resume_from: dict | None = None) -
                 coverage = continue_collect(
                     client, timeline, resume_from["resume"], resume_from["prior"], **common
                 )
-    except FAZError as exc:
-        job.finish("failed", error=str(exc))
-        app_log("WARN", COMPONENT, "Timeline failed: FortiAnalyzer error", error=str(exc), **audit)
-        return
     except Exception as exc:
-        message = summarize_connection_error(exc)
+        message = faz_failure(COMPONENT, exc, **audit)
         job.finish("failed", error=message)
-        app_log("WARN", COMPONENT, "Timeline failed: connection error", error=message, **audit)
+        what = "FortiAnalyzer error" if isinstance(exc, FAZError) else "connection error"
+        app_log("WARN", COMPONENT, f"Timeline failed: {what}", error=message, **audit)
         return
 
     resume = coverage.pop("_resume", [])
@@ -350,9 +344,9 @@ def api_build():
             "Timeline rejected: invalid input",
             by=user,
             target=target_label,
-            error=str(exc),
+            error=public_message(exc),
         )
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
 
     spec = {
         "target": target_label,
@@ -375,8 +369,9 @@ def api_build():
             lifetime=Config.CONN_TIMELINE_JOB_LIFETIME_SECS,
         )
     except JobLimitError as exc:
-        app_log("WARN", COMPONENT, "Timeline refused: build limit", by=user, error=str(exc))
-        return jsonify({"error": str(exc)}), 429
+        message = public_message(exc)
+        app_log("WARN", COMPONENT, "Timeline refused: build limit", by=user, error=message)
+        return jsonify({"error": message}), 429
 
     app_log(
         "INFO",
@@ -433,7 +428,7 @@ def api_summary():
         if section not in SECTIONS:
             raise TimelineInputError(f"Unknown summary section '{section}'")
     except (TimelineInputError, AdomError) as exc:
-        return jsonify({"error": str(exc)}), 400
+        return jsonify({"error": public_message(exc)}), 400
 
     with _SUMMARY_LOCK:
         if _summaries_running >= Config.CONN_TIMELINE_SUMMARY_MAX_CONCURRENT:
@@ -446,22 +441,14 @@ def api_summary():
             result = summarize(
                 client, section, str(host), direction, time_range, [{"devid": device}]
             )
-    except FAZError as exc:
-        app_log(
-            "WARN",
-            COMPONENT,
-            "Summary failed: FortiAnalyzer error",
-            by=user,
-            section=section,
-            error=str(exc),
-        )
-        return jsonify({"error": str(exc)}), 502
     except Exception as exc:
-        message = summarize_connection_error(exc)
+        message = faz_failure(COMPONENT, exc, by=user, section=section)
         app_log(
             "WARN",
             COMPONENT,
-            "Summary failed: connection error",
+            "Summary failed: FortiAnalyzer error"
+            if isinstance(exc, FAZError)
+            else "Summary failed: connection error",
             by=user,
             section=section,
             error=message,
@@ -515,8 +502,9 @@ def api_continue(job_id):
         )
     except JobLimitError as exc:
         old.resume_state = state
-        app_log("WARN", COMPONENT, "Timeline refused: build limit", by=user, error=str(exc))
-        return jsonify({"error": str(exc)}), 429
+        message = public_message(exc)
+        app_log("WARN", COMPONENT, "Timeline refused: build limit", by=user, error=message)
+        return jsonify({"error": message}), 429
     app_log(
         "INFO",
         COMPONENT,

@@ -19,6 +19,7 @@ from __future__ import annotations
 import datetime
 import time
 
+from app.errors import faz_failure
 from app.faz_client import FAZError
 from app.sdwan_cache import VIEWS as SDWAN_VIEWS
 
@@ -198,7 +199,10 @@ def _run_one(client, check, sample) -> dict:
     except Exception as exc:
         code = exc.code if isinstance(exc, FAZError) else None
         status = "denied" if code == NO_PERMISSION else "error"
-        return _entry(check_id, label, feature, status, started, code=code, message=str(exc))
+        # FAZError text is the app's own (FortiAnalyzer's code and message); any
+        # other exception is logged and summarised, never echoed to the page.
+        message = faz_failure("faz_selftest", exc, check=check_id)
+        return _entry(check_id, label, feature, status, started, code=code, message=message)
     return _entry(check_id, label, feature, "ok", started, message=_describe(result))
 
 

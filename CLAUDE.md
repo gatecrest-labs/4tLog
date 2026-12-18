@@ -66,6 +66,9 @@ real FortiAnalyzer and never write configuration; `tests/test_demo_mode.py` pins
 - Do not commit secrets, local vault files, or live tokens.
 - Prefer updating example files and docs when setup or operator workflows change.
 - Preserve the cached Dashboard model so requests do not block on live FAZ polling.
+- Never put `str(exc)` or a traceback in a response: use `app/errors.py` (`public_message`
+  for errors the app raises with a user-facing message, `faz_failure` for FortiAnalyzer calls,
+  `internal_error` for anything else, which logs the detail to the app log).
 
 For broader contributor context, see [CONTRIBUTING.md](CONTRIBUTING.md) and
 [docs/superpowers/README.md](docs/superpowers/README.md).
