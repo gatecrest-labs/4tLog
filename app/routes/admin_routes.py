@@ -57,6 +57,7 @@ from app.app_logger import (
 )
 from app.auth import list_users
 from app.decorators import admin_required as _admin_required
+from app.errors import faz_failure
 from app.faz_targets import create_target, delete_target, get_target, list_targets, update_target
 from app.groups import create_group, delete_group, get_group, list_groups, update_group
 
@@ -117,8 +118,9 @@ def api_groups_create():
     allowed_adoms = data.get("allowed_adoms", [])
     try:
         ok = create_group(name, members, ad_groups, allowed_tabs, adom_restrict, allowed_adoms)
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    except ValueError:
+        # create_group only raises for an empty name, already checked above.
+        return jsonify({"error": "Group name cannot be empty."}), 400
     if not ok:
         return jsonify({"error": f"Group '{name}' already exists"}), 409
     app_log("INFO", "admin", "Group created", by=session["user"], group=name)
@@ -187,8 +189,9 @@ def api_faz_selftest():
         ) as client:
             report = faz_selftest.run_selftest(client)
     except Exception as exc:
-        app_log("WARN", "admin", f"FAZ self-test failed: {exc}", by=session["user"])
-        return jsonify({"error": f"Self-test could not run: {exc}"}), 502
+        reason = faz_failure("admin", exc, by=session["user"], target=target.get("label", ""))
+        app_log("WARN", "admin", f"FAZ self-test failed: {reason}", by=session["user"])
+        return jsonify({"error": f"Self-test could not run: {reason}"}), 502
     report["target"] = target.get("label", "")
     app_log("INFO", "admin", "FAZ self-test run", by=session["user"], target=report["target"])
     return jsonify(report)
@@ -301,10 +304,12 @@ def api_logs_get():
 def api_logs_set_level():
     data = request.get_json(silent=True) or {}
     level = (data.get("level") or "").upper()
-    try:
-        set_log_level(level)
-    except ValueError as e:
-        return jsonify({"error": str(e)}), 400
+    levels = get_log_levels()
+    if level not in levels:
+        return jsonify(
+            {"error": f"Invalid log level '{level}'. Choose from: {', '.join(levels)}"}
+        ), 400
+    set_log_level(level)
     app_log("INFO", "admin", "Log level changed", by=session["user"], new_level=level)
     return jsonify({"current_level": get_log_level()})
 
