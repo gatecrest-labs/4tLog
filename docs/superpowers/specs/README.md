@@ -15,6 +15,9 @@
 - Real runtime data lives in `.env`, `users.json`, `groups.json`, `faz_targets.json`, and
   local TLS cert files; example templates are the committed source of truth.
 - The Dashboard should serve cached state rather than blocking on live appliance checks.
+- The Log Search entry viewer (`app/static/js/log_detail.js`) words only what the log says:
+  missing values are left out and unrecognized actions are shown as written. Its allowed and
+  blocked groups follow `app/conn_timeline.py`.
 - Log Search behavior should remain covered by focused tests for filter parsing and route
   validation.
 

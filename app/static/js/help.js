@@ -12,7 +12,7 @@ const SECTIONS = [
 <h3>Navigation</h3>
 <ul>
   <li><strong>Dashboard</strong> — live health cards (status, version, serial, disk, CPU/mem) for each configured FortiAnalyzer appliance.</li>
-  <li><strong>Log Search</strong> — targeted traffic-log search by source/destination IP, port/service, time range, and advanced fields, with CSV/JSON export.</li>
+  <li><strong>Log Search</strong> — targeted traffic-log search by source/destination IP, port/service, time range, and advanced fields, with a plain-English view of each entry and CSV/JSON export.</li>
   <li><strong>Connection Timeline</strong> — where one IP address talked, through which firewalls, and whether each connection was allowed or denied, as swim lanes over time.</li>
   <li><strong>Admin</strong> — manage users, groups/tab permissions, FAZ targets, and view system logs (admins only).</li>
 </ul>
