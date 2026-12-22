@@ -2840,3 +2840,24 @@ rect.ct-other, .ct-swatch.ct-other { fill: var(--status-unknown); background: va
 .ct-path-summary { font-size: .85rem; margin: .75rem 0 .25rem; }
 .ct-path-graph { display: block; }
 .ct-path-table { margin-top: .75rem; }
+
+/* ── Log entry viewer ────────────────────────────────────────────────── */
+.row-clickable { cursor: pointer; }
+.data-table tbody tr.row-viewed { background: var(--surface-alt); box-shadow: inset 3px 0 0 var(--accent); }
+.detail-nav { display: flex; align-items: center; gap: .5rem; }
+.detail-tabs { display: flex; flex-wrap: wrap; gap: .25rem; padding: 0 1rem; border-bottom: 1px solid var(--border); }
+.detail-tab { background: none; border: none; border-bottom: 3px solid transparent; padding: .6rem .8rem; cursor: pointer; color: var(--text-muted); font: inherit; }
+.detail-tab.active { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
+.detail-badge { display: inline-block; padding: .25rem .8rem; border-radius: 999px; font-weight: 700; font-size: .85rem; border: 2px solid currentColor; overflow-wrap: anywhere; }
+.detail-allowed { color: var(--success); }
+.detail-blocked { color: var(--danger); }
+.detail-warn { color: var(--warning); }
+.detail-other { color: var(--text-muted); }
+.detail-sentence { font-size: 1.15rem; line-height: 1.6; margin: 1rem 0 1.25rem; overflow-wrap: anywhere; }
+.detail-facts { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .45rem 1.25rem; }
+.detail-facts dt { color: var(--text-muted); }
+.detail-facts dd { overflow-wrap: anywhere; }
+.detail-parties { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+.detail-parties h4 { margin-bottom: .75rem; }
+.detail-empty { color: var(--text-muted); }
+.detail-all td { overflow-wrap: anywhere; vertical-align: top; }

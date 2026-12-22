@@ -1,6 +1,7 @@
 'use strict';
 
 let currentRows = [];
+let currentLogtype = 'traffic'; // the type searched, not the dropdown's current value
 let currentFields = [];
 let currentColumns = [];
 let visibleRows = [];
@@ -326,8 +327,8 @@ function renderPage() {
 
   const start = (currentPage - 1) * pageSize;
   const pageRows = visibleRows.slice(start, start + pageSize);
-  body.innerHTML = pageRows.map((row) =>
-    `<tr>${columns.map((c) => `<td>${escHtml(cellValue(c, row))}</td>`).join('')}</tr>`
+  body.innerHTML = pageRows.map((row, i) =>
+    `<tr class="row-clickable" tabindex="0" data-index="${start + i}" title="Show details">${columns.map((c) => `<td>${escHtml(cellValue(c, row))}</td>`).join('')}</tr>`
   ).join('');
 
   const total = visibleRows.length;
@@ -342,7 +343,24 @@ function renderPage() {
   document.getElementById('lastPageBtn').disabled = currentPage >= pages;
 }
 
-function renderResults(result) {
+// Closing the viewer lands back on the page holding the last entry read.
+function returnToEntry(index) {
+  goToPage(Math.floor(index / pageSize) + 1);
+  const row = document.querySelector(`#resultsBody tr[data-index="${index}"]`);
+  if (!row) return;
+  row.classList.add('row-viewed');
+  row.focus();
+}
+
+function openEntry(e) {
+  const row = e.target.closest('tr[data-index]');
+  if (!row) return;
+  openLogDetail(visibleRows, Number(row.dataset.index), currentLogtype, returnToEntry);
+}
+
+function renderResults(result, logtype) {
+  closeLogDetail();
+  currentLogtype = logtype;
   currentRows = result.rows;
   currentFields = result.fields;
   currentColumns = buildColumns(currentFields);
@@ -441,7 +459,7 @@ async function runSearch(e) {
       errBox.classList.remove('hidden');
       return;
     }
-    renderResults(body);
+    renderResults(body, payload.logtype);
   } catch {
     errBox.textContent = 'Search failed — please try again.';
     errBox.classList.remove('hidden');
@@ -556,6 +574,17 @@ async function applyQueryParams() {
     else runSearch({ preventDefault() {} });
   }
 }
+
+wireLogDetail();
+document.getElementById('resultsBody').addEventListener('click', (e) => {
+  // Selecting text to copy it shouldn't open the viewer.
+  if (!String(window.getSelection())) openEntry(e);
+});
+document.getElementById('resultsBody').addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  openEntry(e);
+});
 
 renderPage();
 loadTargets().then(applyQueryParams);
