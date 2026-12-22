@@ -116,14 +116,23 @@ def test_rule_zero_is_explained():
     [
         (
             "webfilter",
-            {"srcip": "10.0.0.1", "hostname": "bet.example.com", "catdesc": "Gambling",
-             "action": "blocked"},
+            {
+                "srcip": "10.0.0.1",
+                "hostname": "bet.example.com",
+                "catdesc": "Gambling",
+                "action": "blocked",
+            },
             "blocked 10.0.0.1 from visiting bet.example.com (Gambling category)",
         ),
         (
             "attack",
-            {"srcip": "198.51.100.9", "dstip": "10.0.0.2", "attack": "SSH.Brute.Force",
-             "severity": "high", "action": "dropped"},
+            {
+                "srcip": "198.51.100.9",
+                "dstip": "10.0.0.2",
+                "attack": "SSH.Brute.Force",
+                "severity": "high",
+                "action": "dropped",
+            },
             'blocked a high-severity attack "SSH.Brute.Force" from 198.51.100.9 against 10.0.0.2',
         ),
         (
@@ -143,8 +152,12 @@ def test_rule_zero_is_explained():
         ),
         (
             "event",
-            {"msg": "Administrator login failed", "user": "admin", "status": "failed",
-             "action": "login"},
+            {
+                "msg": "Administrator login failed",
+                "user": "admin",
+                "status": "failed",
+                "action": "login",
+            },
             "recorded: Administrator login failed (user admin)",
         ),
     ],
@@ -227,8 +240,15 @@ def test_chosen_tab_is_kept_while_stepping():
 
 def test_page_has_the_pop_up_markup():
     page = (ROOT / "app" / "templates" / "log_search.html").read_text()
-    for element_id in ("logDetail", "detailDialog", "detailTitle", "detailPrev", "detailNext",
-                       "detailClose", "detailBody"):
+    for element_id in (
+        "logDetail",
+        "detailDialog",
+        "detailTitle",
+        "detailPrev",
+        "detailNext",
+        "detailClose",
+        "detailBody",
+    ):
         assert f'id="{element_id}"' in page
     for tab in TABS:
         assert f'data-tab="{tab}"' in page
