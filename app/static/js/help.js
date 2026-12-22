@@ -50,6 +50,23 @@ const SECTIONS = [
 <p>Use "+ Add filter" to add extra field/operator/value rows beyond the basics — narrows the search further.</p>
 <h3>Results table</h3>
 <p>Date/Time, Source, Destination, Port, Action, and Firewall are always shown as the first six columns, in that order, when present — any other returned fields follow alphabetically. Use "Show" to pick how many rows appear per page (10/25/50/100) and the &laquo;/&lsaquo;/&rsaquo;/&raquo; controls to move between pages.</p>
+<h3>Reading one entry</h3>
+<p>Click any row (or move to it with Tab and press Enter) to open it in a pop-up written in plain English. <strong>Previous</strong> and <strong>Next</strong>, or the left and right arrow keys, step through the results in the order and filtering you have on screen, across pages. <strong>Esc</strong>, the &times; button or a click outside closes it and returns you to the page with the last entry you read.</p>
+<ul>
+  <li><strong>Summary</strong> — one sentence saying what happened, who was involved and which rule decided it.</li>
+  <li><strong>Who &amp; where</strong> — the source (who started the connection) and the destination side by side.</li>
+  <li><strong>Traffic</strong> — how long it lasted, how much data moved, and any address translation.</li>
+  <li><strong>Rule</strong> — the firewall and rule. Rule #0 means no rule allowed it, so the default block applied.</li>
+  <li><strong>All fields</strong> — everything FortiAnalyzer returned, with a plain name beside each technical field.</li>
+</ul>
+<p>The badge on the Summary tab:</p>
+<ul>
+  <li><strong>Allowed</strong> / <strong>Blocked</strong> — what the firewall did.</li>
+  <li><strong>Partly blocked</strong> — the rule allowed the connection, but a security filter stopped something in it.</li>
+  <li><strong>Detected, not blocked</strong> — an attack or virus was noticed and let through.</li>
+  <li><strong>Connection failed</strong> — the connection was tried but never completed. It is not a block.</li>
+</ul>
+<p>Anything FortiAnalyzer did not send is left out, and an action 4tlog does not know is shown as written.</p>
 <h3>Refine filter</h3>
 <p>Once results load, use the filter box above the table to narrow them further without re-running the search — no need to wait on FortiAnalyzer again. Choose <strong>Contains</strong> for a plain substring match or <strong>Regex</strong> for a regular expression, and check <strong>Negate</strong> to keep only rows that <em>don't</em> match (e.g. everything except <code>8.8.8.8</code>). It matches against every column's value, filters live as you type, and narrows pagination, the row count, and both exports to what's currently matched.</p>
 <h3>Columns</h3>

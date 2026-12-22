@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-22
+
+### Added
+
+- **Log Search: read one entry in plain English.** Click a result row (or press Enter on it) to
+  open a pop-up with a one-sentence summary and an Allowed / Blocked badge, plus **Who & where**,
+  **Traffic**, **Rule** and **All fields** tabs. **Previous**, **Next** and the arrow keys step
+  through the filtered results across pages; **Esc** returns to the list. It reads the rows
+  already on the page, so it makes no extra FortiAnalyzer calls. The online help describes it.
+
 ## 2026-12-18
 
 ### Security

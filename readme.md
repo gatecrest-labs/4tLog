@@ -76,7 +76,9 @@ Project documentation:
   filters, time range (presets or custom), a paginated results table
   (client-side, page size 10/25/50/100, Source/Destination IP columns pinned
   first, up to the configured result cap), CSV/JSON export of the
-  currently-loaded results
+  currently-loaded results. Click a row to read it in plain English: a pop-up
+  with Summary, Who & where, Traffic, Rule and All fields tabs, and
+  Previous/Next to step through the filtered results
 - **Connection Timeline Tab** (`/conn-timeline`, tab key `conn_timeline`):
   enter one IP address and a time window (1 hour by default, 7 days at most)
   and see which firewalls logged it, as one swim lane per firewall/VDOM with

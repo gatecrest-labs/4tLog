@@ -179,3 +179,57 @@ def test_all_fields_tab_labels_and_keeps_every_field():
     html = _call("detailTabHtml", "all", _traffic(mystery_field="42"), "traffic")
     assert "Source address" in html and "srcip" in html
     assert "mystery_field" in html and "42" in html
+
+
+def _drive(script):
+    out = subprocess.run(
+        ["node", str(ROOT / "tests" / "js" / "drive_log_detail.js"), str(SCRIPT)],
+        input=script,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    return json.loads(out.stdout)
+
+
+def test_previous_and_next_stop_at_the_ends():
+    first, last, past = _drive(
+        "const rows=[{srcip:'10.0.0.1'},{srcip:'10.0.0.2'}];"
+        "openLogDetail(rows,0,'traffic');const a=state();"
+        "press('ArrowRight');const b=state();press('ArrowRight');[a,b,state()]"
+    )
+    assert (first["title"], first["prev"], first["next"]) == ("Log entry 1 of 2", False, True)
+    assert (last["title"], last["prev"], last["next"]) == ("Log entry 2 of 2", True, False)
+    assert past == last
+
+
+def test_a_single_result_has_nowhere_to_step():
+    s = _drive("openLogDetail([{}],0,'traffic');state()")
+    assert (s["prev"], s["next"]) == (False, False)
+
+
+def test_escape_closes_and_reports_the_last_entry_viewed():
+    closed_at, is_open, title_after = _drive(
+        "let at=null;openLogDetail([{},{},{}],0,'traffic',(i)=>{at=i});"
+        "press('ArrowRight');press('ArrowRight');press('Escape');press('ArrowLeft');"
+        "[at,state().open,state().title]"
+    )
+    assert closed_at == 2 and is_open is False and title_after == "Log entry 3 of 3"
+
+
+def test_chosen_tab_is_kept_while_stepping():
+    body = _drive(
+        "openLogDetail([{},{srcip:'10.9.9.9'}],0,'traffic');showLogDetailTab('who');"
+        "press('ArrowRight');state().body"
+    )
+    assert "Source (who started it)" in body and "10.9.9.9" in body
+
+
+def test_page_has_the_pop_up_markup():
+    page = (ROOT / "app" / "templates" / "log_search.html").read_text()
+    for element_id in ("logDetail", "detailDialog", "detailTitle", "detailPrev", "detailNext",
+                       "detailClose", "detailBody"):
+        assert f'id="{element_id}"' in page
+    for tab in TABS:
+        assert f'data-tab="{tab}"' in page
+    assert page.index("js/log_detail.js") < page.index("js/log_search.js")
