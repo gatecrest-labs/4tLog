@@ -295,6 +295,22 @@ uv run python wsgi.py              # http://localhost:5443 (PORT defaults to 544
 - Docker: see [container.md](container.md)
 - RHEL bare-metal: see [docs/deployment.md](docs/deployment.md)
 
+## Deploy to Kubernetes (Helm)
+
+[`charts/4tlog/`](charts/4tlog/) deploys 4tLog to GKE, or any Kubernetes cluster, in one command:
+
+```bash
+helm install 4tlog charts/4tlog --namespace 4tlog --create-namespace \
+  --set image.repository=<registry>/4tlog --set image.tag=<tag>
+```
+
+Add `-f charts/4tlog/values-demo.yaml` to try it in demo mode.
+
+It creates the same objects as the GKE Terraform in
+[gatecrest-labs/terraform-scripts](https://github.com/gatecrest-labs/terraform-scripts), so deploy
+with one or the other. Secrets stay out of the chart: you create a Kubernetes Secret and Helm's
+notes print the command. The chart's [README](charts/4tlog/README.md) lists the settings.
+
 ## Quality checks
 
 ```bash

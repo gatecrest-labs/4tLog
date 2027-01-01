@@ -10,3 +10,4 @@ users.json
 groups.json
 .env
 certs/
+charts/

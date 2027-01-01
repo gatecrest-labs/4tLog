@@ -1,0 +1,12 @@
+apiVersion: v2
+name: 4tlog
+description: "4tLog: FortiAnalyzer log search, dashboard and connection timeline"
+type: application
+version: 0.1.0
+appVersion: "0.1.0"
+home: https://github.com/gatecrest-labs/4tLog
+sources:
+  - https://github.com/gatecrest-labs/4tLog
+keywords: [fortianalyzer, fortinet, logs]
+maintainers:
+  - name: Gatecrest Labs

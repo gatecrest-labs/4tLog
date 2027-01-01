@@ -1,0 +1,35 @@
+{{- $name := include "app.name" . -}}
+{{ $name }} is installed in namespace {{ .Release.Namespace }}.
+{{- if .Values.secret.enabled }}
+
+1. The pod waits for its secret. Create it once (values are prompted, so they stay out of
+   your shell history), from a checkout of gatecrest-labs/terraform-scripts:
+
+     scripts/set-secrets.sh {{ .Release.Namespace }} {{ include "app.secretName" . }}{{ range .Values.secret.keys }} {{ . }}{{ end }}
+{{- end }}
+{{- with (include "app.secretFiles" . | fromJsonArray) }}
+
+   This install also reads secret files. Put them in the {{ include "app.fileSecretName" $ }} secret:
+
+     scripts/set-secret-file.sh {{ $.Release.Namespace }} {{ include "app.fileSecretName" $ }}{{ range . }} {{ .key }}{{ end }}
+{{- end }}
+
+2. Watch it start:
+
+     kubectl -n {{ .Release.Namespace }} get pods -w
+{{- if .Values.ingress.enabled }}
+
+3. Open https://{{ .Values.ingress.host }}/ from your network.
+{{- else }}
+
+3. Reach it from your computer (no ingress is set):
+
+     kubectl -n {{ .Release.Namespace }} port-forward svc/{{ include "app.serviceName" . }} {{ .Values.port }}:{{ .Values.port }}
+
+   then open http://localhost:{{ .Values.port }}/
+{{- end }}
+{{- if .Values.persistence.keepOnUninstall }}
+
+"helm uninstall" keeps the {{ $name }}-data claim and its disk, which keeps billing until you
+delete it with: kubectl -n {{ .Release.Namespace }} delete pvc {{ $name }}-data
+{{- end }}

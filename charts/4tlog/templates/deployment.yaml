@@ -1,0 +1,175 @@
+{{- $name := include "app.name" . -}}
+{{- $fileMounts := include "app.fileMounts" . | fromJsonArray -}}
+{{- $configFiles := include "app.configFiles" . | fromJsonArray -}}
+{{- $secretFiles := include "app.secretFiles" . | fromJsonArray -}}
+{{- $containers := list (dict "name" $name "command" .Values.command "env" dict "web" true) -}}
+{{- range $cname, $c := .Values.extraContainers -}}
+{{- if $c -}}{{- $containers = append $containers (dict "name" $cname "command" $c.command "env" ($c.env | default dict) "web" false) -}}{{- end -}}
+{{- end -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+spec:
+  # One pod: the app keeps its data on one ReadWriteOnce disk and runs its own schedulers.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "app.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "app.labels" . | nindent 8 }}
+      annotations:
+        # Restarts the pod when settings change.
+        checksum/config: {{ list (include "app.env" .) $configFiles | toJson | sha256sum }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: {{ .Values.runAsUid }}
+        runAsGroup: {{ .Values.runAsUid }}
+        fsGroup: {{ .Values.runAsUid }}
+        seccompProfile:
+          type: RuntimeDefault
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.hostAliases }}
+      hostAliases:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- if $fileMounts }}
+      initContainers:
+        - name: seed
+          image: {{ include "app.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: {{ list "sh" "-c" (.Files.Get "files/seed.sh") "seed" "/seed" "/vol/.files" | toJson }}
+          volumeMounts:
+            - name: data
+              mountPath: /vol
+            - name: seed
+              mountPath: /seed
+              readOnly: true
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+      {{- end }}
+      containers:
+        {{- range $containers }}
+        {{- $cmd := include "app.command" (list $ .command) | fromJsonArray }}
+        - name: {{ .name }}
+          image: {{ include "app.image" $ }}
+          imagePullPolicy: {{ $.Values.image.pullPolicy }}
+          {{- if $cmd }}
+          command: {{ $cmd | toJson }}
+          {{- end }}
+          {{- if .web }}
+          ports:
+            - name: http
+              containerPort: {{ $.Values.port }}
+          {{- end }}
+          envFrom:
+            - configMapRef:
+                name: {{ $name }}-config
+            {{- if $.Values.secret.enabled }}
+            # Created with kubectl or scripts/set-secrets.sh. The pod waits until it exists.
+            - secretRef:
+                name: {{ include "app.secretName" $ }}
+            {{- end }}
+          {{- with .env }}
+          env:
+            {{- range $k, $v := . }}
+            - name: {{ $k }}
+              value: {{ $v | toString | quote }}
+            {{- end }}
+          {{- end }}
+          volumeMounts:
+            - name: data
+              mountPath: {{ $.Values.persistence.mountPath }}
+            {{- range $fileMounts }}
+            - name: data
+              mountPath: {{ .path }}
+              subPath: .files/{{ .key }}
+            {{- end }}
+            {{- range $configFiles }}
+            - name: config
+              mountPath: {{ .path }}
+              subPath: {{ .key }}
+              readOnly: true
+            {{- end }}
+            {{- range $secretFiles }}
+            - name: secret-files
+              mountPath: {{ .path }}
+              subPath: {{ .key }}
+              readOnly: true
+            {{- end }}
+          resources:
+            {{- toYaml $.Values.resources | nindent 12 }}
+          {{- if .web }}
+          {{- range $probe := list "readinessProbe" "livenessProbe" }}
+          {{ $probe }}:
+            {{- if eq $.Values.probe.type "tcp" }}
+            tcpSocket:
+              port: http
+            {{- else if eq $.Values.probe.type "http" }}
+            httpGet:
+              path: {{ $.Values.probe.path }}
+              port: http
+            {{- else }}
+            {{- fail "probe.type must be http or tcp" }}
+            {{- end }}
+            {{- if eq $probe "readinessProbe" }}
+            initialDelaySeconds: 10
+            periodSeconds: 15
+            {{- else }}
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            {{- end }}
+          {{- end }}
+          {{- end }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+        {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ .Values.persistence.existingClaim | default (printf "%s-data" $name) }}
+        {{- if $fileMounts }}
+        - name: seed
+          configMap:
+            name: {{ $name }}-seed
+        {{- end }}
+        {{- if $configFiles }}
+        - name: config
+          configMap:
+            name: {{ $name }}-files
+        {{- end }}
+        {{- if $secretFiles }}
+        # Created with kubectl or scripts/set-secret-file.sh. The pod waits until it exists.
+        - name: secret-files
+          secret:
+            secretName: {{ include "app.fileSecretName" . }}
+        {{- end }}

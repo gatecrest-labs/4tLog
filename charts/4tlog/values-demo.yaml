@@ -1,0 +1,11 @@
+# Demo mode: invented data, no FortiAnalyzer, no secret needed.
+#   helm install 4tlog charts/4tlog -n 4tlog --create-namespace -f charts/4tlog/values-demo.yaml \
+#     --set image.repository=<registry>/4tlog --set image.tag=<tag>
+env:
+  DEMO_MODE: "true"
+  # Demo databases go apart, so invented figures never reach your history.
+  DATA_DIR: /app/data/demo
+secret:
+  enabled: false
+extraContainers:
+  collector: null

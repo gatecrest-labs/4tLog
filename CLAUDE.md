@@ -25,6 +25,8 @@ secondary CLI and reference path.
 - `ansible/` contains the legacy playbook and its documentation.
 - `api-info/` contains FortiAnalyzer reference material used during development.
 - `docs/` contains deployment guidance and contributor-facing design summaries.
+- `charts/4tlog/` is the Helm chart for Kubernetes (GKE). It mirrors `modules/app` in
+  gatecrest-labs/terraform-scripts; keep the two in step when the app's settings or files change.
 
 ## Runtime Data
 
