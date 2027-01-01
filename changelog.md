@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-31
+
+### Security
+
+- **Dependency updates from Dependabot.** python-dotenv 1.2.4 → 1.2.5 (fixes GHSA-3f4c-pq79-c39p:
+  `dotenv list --format=shell` could print a crafted key unquoted), APScheduler 3.11.3 → 3.11.4
+  and ruff 0.17.7 → 0.17.8. No app changes were needed; the test suite and lint pass.
+
 ## 2026-12-22
 
 ### Added
