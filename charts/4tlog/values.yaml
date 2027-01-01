@@ -1,0 +1,118 @@
+# Default settings for the 4tLog chart. Override them with --set or your own -f values file.
+# Secrets never go in here: the pod reads them from a Kubernetes Secret you create (see secret).
+
+# The image scripts/build-push.sh (in gatecrest-labs/terraform-scripts) built and pushed.
+image:
+  repository: ""  # e.g. us-central1-docker.pkg.dev/my-project/gatecrest/4tlog
+  tag: ""  # the commit tag build-push.sh printed
+  digest: ""  # use instead of tag to pin an exact image (sha256:...)
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# Object names default to "4tlog", the same names the Terraform in terraform-scripts uses, so the
+# secret scripts there work unchanged. Deploy an app with Terraform or with this chart, not both.
+nameOverride: ""
+
+
+port: 8100
+runAsUid: 999
+probe:
+  type: http  # http or tcp
+  path: /login
+
+# Empty keeps the image's own start command, which serves plain HTTP with one worker.
+command: []
+
+# Other processes in the same pod. They share the image, settings and disk. A value of null
+# (as values-demo.yaml sets) leaves one out.
+extraContainers:
+  collector:
+    command: ["python", "-m", "app.collector"]
+    env: {}
+
+# Non-secret settings. A value of null leaves a setting out.
+env:
+  COOKIE_SECURE: "true"
+  TRUSTED_PROXY_COUNT: "1"
+  DATA_DIR: /app/data
+requiredEnv: []  # settings that must not be empty
+
+# The pod reads these from an existing Secret (default name "4tlog-secrets"). The chart never
+# holds their values; keys is only used to print the command that creates the secret.
+secret:
+  enabled: true
+  name: ""
+  keys: [SECRET_KEY]
+
+# Starting content for every file the app writes, kept on the data disk. An existing file is
+# never replaced. Each path needs a different file name.
+fileMounts:
+  users: {path: /app/users.json, content: "{}"}
+  groups: {path: /app/groups.json, content: "{}"}
+  appSettings: {path: /app/app_settings.json, content: "{}"}
+  fazTargets: {path: /app/faz_targets.json, content: "[]"}
+  apiTokens: {path: /app/api_tokens.json, content: '{"tokens":[]}'}
+
+# Read-only settings files. An entry with no content is left out. For single sign-on, give the
+# public key: --set-file configFiles.ssoPublicKey.content=sso_public_key.pem
+configFiles:
+  ssoPublicKey: {path: /app/sso_public_key.pem, content: ""}
+
+# Files that hold secrets, read from an existing Secret (default "4tlog-files") by key.
+secretFiles: {}
+secretFilesSecretName: ""
+
+# Files and folders the app writes beside its code, linked onto the data disk at start.
+# They need command to be set, because the start command is wrapped.
+linkedFiles: []
+linkedDirs: []
+
+# The data disk. Everything the app writes lives here.
+persistence:
+  mountPath: /app/data
+  size: 10Gi
+  # Empty uses the cluster's default class. On the terraform-scripts platform use gatecrest-retain,
+  # which keeps the disk if the claim is ever deleted.
+  storageClass: ""
+  volumeName: ""  # a retained volume to reattach, e.g. one Terraform created before
+  existingClaim: ""  # use a claim you made yourself instead of creating one
+  keepOnUninstall: true  # "helm uninstall" leaves the claim and disk (and their cost) in place
+
+# GKE Autopilot needs the ephemeral-storage request and limit to match.
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+    ephemeral-storage: 1Gi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+    ephemeral-storage: 1Gi
+
+# The images are built for amd64. GKE Autopilot adds this itself if it is missing.
+tolerations:
+  - key: kubernetes.io/arch
+    operator: Equal
+    value: amd64
+    effect: NoSchedule
+nodeSelector: {}
+hostAliases: []
+podAnnotations: {}
+
+# Off by default: reach the app with kubectl port-forward (see the install notes). On the
+# terraform-scripts platform, turn it on with a host name that resolves to the internal entry point.
+ingress:
+  enabled: false
+  className: traefik
+  host: ""
+  tlsSecretName: ""  # leave empty to use Traefik's default certificate
+  annotations:
+    traefik.ingress.kubernetes.io/router.entrypoints: websecure
+    traefik.ingress.kubernetes.io/router.tls: "true"
+
+# Inbound only, from the ingress controller's namespace and any namespaces listed here. The app
+# can still reach the systems it monitors.
+networkPolicy:
+  enabled: true
+  ingressNamespace: traefik
+  allowedClientNamespaces: []

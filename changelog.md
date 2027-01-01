@@ -1,5 +1,11 @@
 # Changelog
 
+## 2027-01-01
+
+### Added
+
+- **Helm chart for Kubernetes (GKE).** `charts/4tlog/` deploys 4tLog with one `helm install`, using the same objects, names and settings as the GKE Terraform in gatecrest-labs/terraform-scripts (deploy with one or the other). Secrets stay in a Kubernetes Secret you create, the data disk is kept on `helm uninstall`, and the ingress is off by default (use `kubectl port-forward`). `values-demo.yaml` runs demo mode with no FortiAnalyzer and no secret. A new CI workflow, `helm.yml`, lints and renders the chart.
+
 ## 2026-12-31
 
 ### Security
