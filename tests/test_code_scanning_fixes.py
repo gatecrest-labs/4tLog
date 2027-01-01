@@ -257,7 +257,7 @@ def test_demo_tokenizer_reads_what_build_filter_expression_emits():
 # ── Workflow permissions ─────────────────────────────────────────────────────
 
 
-@pytest.mark.parametrize("name", ["ci.yml", "sensitive-string-check.yml"])
+@pytest.mark.parametrize("name", ["ci.yml", "sensitive-string-check.yml", "helm.yml"])
 def test_workflows_use_a_read_only_token(name):
     text = (ROOT / ".github" / "workflows" / name).read_text()
     assert "\npermissions:\n  contents: read\n" in text

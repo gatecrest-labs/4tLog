@@ -1,0 +1,42 @@
+{{- $fileMounts := include "app.fileMounts" . | fromJsonArray -}}
+{{- $configFiles := include "app.configFiles" . | fromJsonArray -}}
+{{- include "app.checkUnique" $fileMounts -}}
+{{- include "app.checkUnique" $configFiles -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "app.name" . }}-config
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+data:
+  {{- range $k, $v := include "app.env" . | fromJson }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}
+{{- if $fileMounts }}
+---
+# Starting content for files the app writes. Copied onto the data disk once; never replaced.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "app.name" . }}-seed
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+data:
+  {{- range $fileMounts }}
+  {{ .key }}: {{ .content | quote }}
+  {{- end }}
+{{- end }}
+{{- if $configFiles }}
+---
+# Read-only settings files. Not for secrets.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "app.name" . }}-files
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+data:
+  {{- range $configFiles }}
+  {{ .key }}: {{ .content | quote }}
+  {{- end }}
+{{- end }}
